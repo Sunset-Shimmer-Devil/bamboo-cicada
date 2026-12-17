@@ -117,7 +117,7 @@ python3 -m http.server 8765
 
 ## 许可
 
-- 游戏代码：MIT
+- 游戏代码：MIT（见 [LICENSE](LICENSE)）
 - Three.js：MIT，见 `vendor/LICENSE-three.txt`
 - 字体使用系统字体（PingFang SC / Songti SC 等），无外部字体文件
 
