@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#171309">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23a63b2c'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23f4ead2' font-family='serif'%3E竹%3C/text%3E%3C/svg%3E">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="竹知了 · 夏鸣 —— 一款基于 Three.js 的 3D 传统竹蝉玩具仿真节奏游戏，支持手机、平板与桌面。">
+<title>竹知了 · 夏鸣 | 3D 竹蝉仿真</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<noscript><div class="noscript">请启用 JavaScript，方可听见这一夏的竹蝉。</div></noscript>
+<div id="app">
+  <canvas id="stage" aria-hidden="true"></canvas>
+  <div class="scene-glow" aria-hidden="true"></div>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- ============ HUD ============ -->
+  <header id="hud" class="hud hidden">
+    <div class="hud-left">
+      <div class="label">得分</div>
+      <div class="score" id="score">0</div>
+      <div class="combo" id="combo"><span class="x">×</span><b id="comboNum">0</b><span class="combo-label">连击</span></div>
+    </div>
+    <div class="hud-center">
+      <div class="brand-mini">竹知了<i>·</i>夏鸣</div>
+      <div class="time-wrap" id="timeWrap">
+        <div class="time-bar"><i id="timeBar"></i></div>
+        <div class="time-num"><span id="timeNum">60.0</span>″</div>
+      </div>
+    </div>
+    <div class="hud-right">
+      <button class="icon-btn" id="soundBtn" aria-label="开关声音" title="声音 (M)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9.2v5.6h3.4L12 18.6V5.4L7.4 9.2H4z"/><path class="wave" d="M15.3 8.7a4.6 4.6 0 010 6.6"/><path class="wave" d="M18.1 6a8.4 8.4 0 010 12"/><path class="slash" d="M4 4l16 16"/></svg>
+      </button>
+      <button class="icon-btn" id="pauseBtn" aria-label="暂停游戏" title="暂停 (P)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect class="pause-bar" x="6.5" y="5" width="3.4" height="14" rx="1.2"/><rect class="pause-bar" x="14.1" y="5" width="3.4" height="14" rx="1.2"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ============ 转速 HUD ============ -->
+  <div id="speedHud" class="speed-hud hidden">
+    <div class="rpm"><b id="rpm">0</b><span>转 / 分</span></div>
+    <div class="state-line"><i id="stateDot"></i><span id="stateName">静</span><span class="sep">·</span><span id="hintText">金色弧线经过指针时拨弦</span></div>
+  </div>
+
+  <div id="callout" class="callout" aria-hidden="true"></div>
+
+  <!-- ============ 开始页 ============ -->
+  <section id="screenStart" class="screen start">
+    <div class="start-inner">
+      <div class="vertical-mark" aria-hidden="true">一器一夏</div>
+      <div class="start-head">
+        <p class="eyebrow">中国传统玩具 · 3D 仿真</p>
+        <div class="title-row">
+          <h1 class="title"><span>竹</span>知了</h1>
+          <div class="seal" aria-hidden="true"><span>夏</span><span>鸣</span></div>
+        </div>
+        <p class="sub">一截竹，两片翅，缠一缕棉线。<br class="only-wide">轻拨，翅转成风，<b>嗡鸣如蝉</b>。</p>
+      </div>
+      <div class="start-spacer" aria-hidden="true"></div>
+      <div class="start-body">
+        <div class="how">
+          <div class="how-item"><i>一</i><div><b>候</b><span>等金色弧线转到指针</span></div></div>
+          <div class="how-item"><i>二</i><div><b>拨</b><span>点击 / 轻触 / 空格 拨弦</span></div></div>
+          <div class="how-item"><i>三</i><div><b>鸣</b><span>连击不断，转速与鸣声齐升</span></div></div>
+        </div>
+
+        <p class="quick-how">候 · 等金色弧线转到指针　拨 · 点击 / 轻触 / 空格　鸣 · 连击不断，转速与鸣声齐升</p>
+        <div class="mode" role="group" aria-label="选择模式">
+          <button class="mode-btn active" data-mode="challenge" type="button">挑战 60 秒</button>
+          <button class="mode-btn" data-mode="free" type="button">自由把玩</button>
+          <span class="mode-glider" id="modeGlider" aria-hidden="true"></span>
+        </div>
+
+        <button id="startBtn" class="primary" type="button">
+          <span>开始拨弦</span>
+          <kbd>Enter</kbd>
+        </button>
+        <p class="foot">手机 / 平板 / 桌面 · 触屏鼠标键盘皆可 · 建议佩戴耳机</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 暂停页 ============ -->
+  <section id="screenPause" class="screen pause">
+    <div class="panel">
+      <p class="eyebrow">小憩片刻</p>
+      <h2 class="panel-title">竹影疏斜</h2>
+      <div class="panel-actions">
+        <button id="resumeBtn" class="primary small" type="button">继续拨弦</button>
+        <button id="restartBtn" class="ghost" type="button">重新开始</button>
+        <button id="endBtn" class="ghost hidden" type="button">结束本局</button>
+        <button id="homeBtn" class="ghost" type="button">回到竹下</button>
+      </div>
+      <p class="panel-foot">按 <kbd>P</kbd> 或 <kbd>Esc</kbd> 继续</p>
+    </div>
+  </section>
+
+  <!-- ============ 结算页 ============ -->
+  <section id="screenResult" class="screen result">
+    <div class="panel result-panel">
+      <p class="eyebrow">本局鸣奏</p>
+      <div class="rank-row">
+        <div class="rank" id="rank">A</div>
+        <div class="rank-copy">
+          <div class="final-label">总分</div>
+          <div class="final-score" id="finalScore">0</div>
+          <div class="new-record hidden" id="newRecord">新纪录</div>
+          <div class="rank-word" id="rankWord">清越悠长</div>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="stCombo">0</b><span>最高连击</span></div>
+        <div class="stat"><b id="stRpm">0</b><span>最高转速</span></div>
+        <div class="stat"><b id="stPerfect">0</b><span>完美拨弦</span></div>
+        <div class="stat"><b id="stHits">0</b><span>拨弦总数</span></div>
+      </div>
+      <div class="panel-actions">
+        <button id="againBtn" class="primary small" type="button">再来一局</button>
+        <button id="resultHomeBtn" class="ghost" type="button">回到竹下</button>
+      </div>
+      <p class="panel-foot" id="resultFoot">按 <kbd>R</kbd> 再来一局</p>
+    </div>
+  </section>
+
+  <!-- ============ 加载 ============ -->
+  <div id="boot" class="boot" aria-hidden="true">
+    <div class="boot-mark">竹</div>
+    <div class="boot-text">正在削竹、缠线、试鸣…</div>
+  </div>
+
+  <div id="webglFallback" class="screen fallback hidden">
+    <div class="panel">
+      <h2 class="panel-title">此处缺一缕竹风</h2>
+      <p class="panel-copy">当前浏览器未启用 WebGL。<br>请换用最新版 Chrome / Safari / Edge 再试。</p>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/toy.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
